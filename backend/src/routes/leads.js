@@ -1,5 +1,6 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import nodemailer from 'nodemailer';
 
 const router = express.Router();
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -13,6 +14,18 @@ if (supabaseUrl && supabaseKey) {
 }
 const projectTypes = new Set(['web', 'mobile', 'ai', 'other']);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const gmailAddress = process.env.GMAIL_ADDRESS;
+const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
+const mailTransport = gmailAddress && gmailAppPassword
+  ? nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: gmailAddress,
+        pass: gmailAppPassword,
+      },
+    })
+  : null;
+const notificationRecipient = process.env.NOTIFICATION_EMAIL || 'hariharanav7@gmail.com';
 
 router.post('/', async (request, response, next) => {
   if (!supabase) {
@@ -71,6 +84,24 @@ router.post('/', async (request, response, next) => {
 
     if (error) {
       throw error;
+    }
+
+    if (mailTransport) {
+      await mailTransport.sendMail({
+        from: `"Dhisai Website" <${gmailAddress}>`,
+        to: notificationRecipient,
+        replyTo: email,
+        subject: `New Dhisai lead: ${name}`,
+        text: [
+          `Name: ${name}`,
+          `Email: ${email}`,
+          `Company: ${company || 'Not provided'}`,
+          `Project type: ${projectType}`,
+          '',
+          'Message:',
+          message,
+        ].join('\n'),
+      });
     }
 
     return response.status(201).json({ message: 'Lead submitted successfully' });
