@@ -11,6 +11,9 @@ const projectTypes = [
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 
+const apiUrl = import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? 'http://localhost:3001' : '');
+
 export default function Contact() {
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -38,8 +41,12 @@ export default function Contact() {
     setErrorMessage('');
 
     try {
+      if (!apiUrl) {
+        throw new Error('The contact form is not connected yet. Please email hariharanav7@gmail.com directly.');
+      }
+
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/leads`,
+        `${apiUrl}/api/leads`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
